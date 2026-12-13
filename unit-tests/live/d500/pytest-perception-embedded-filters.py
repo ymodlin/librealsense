@@ -136,16 +136,19 @@ def stop_perception(perception_sensor):
 # Temporary: remove once the FW accepts the decimation DPP SET with perception open in dual RGB
 decimation_set_rejected = pytest.mark.known_issue( "RSDEV-16969", device="Dual RGB", run=False,
                                                    reason="the FW rejects the decimation DPP SET while the perception sensor is open" )
-FILTERS_WITH_KNOWN_ISSUES = [pytest.param( t, marks=decimation_set_rejected ) if t == rs.embedded_filter_type.decimation else t
-                             for t in EMBEDDED_FILTERS]
+
+
+def filters_with_decimation_marks(*marks):
+    return [pytest.param( t, marks=list( marks ) ) if t == rs.embedded_filter_type.decimation else t for t in EMBEDDED_FILTERS]
+
+
+FILTERS_WITH_KNOWN_ISSUES = filters_with_decimation_marks( decimation_set_rejected )
 
 # Golden FW only: before 7.62 (MS7) the decimation control read right after a camera reset intermittently gets no I2C
 # answer over GMSL (EREMOTEIO). Remove once the golden FW is 7.62 or later.
 decimation_read_no_i2c_answer = pytest.mark.known_issue( "RSDEV-15757", device="D585", device_type="GMSL", fw_below="7.62",
                                                          reason="no I2C answer to the decimation control read (EREMOTEIO)" )
-FILTERS_WITH_KNOWN_ISSUES_AT_START = [
-    pytest.param( t, marks=[decimation_set_rejected, decimation_read_no_i2c_answer] ) if t == rs.embedded_filter_type.decimation else t
-    for t in EMBEDDED_FILTERS]
+FILTERS_WITH_KNOWN_ISSUES_AT_START = filters_with_decimation_marks( decimation_set_rejected, decimation_read_no_i2c_answer )
 
 
 @pytest.mark.parametrize( "filter_type", FILTERS_WITH_KNOWN_ISSUES_AT_START, ids=lambda t: t.name )
